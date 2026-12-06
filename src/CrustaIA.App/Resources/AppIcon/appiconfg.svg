@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="456" height="456" viewBox="0 0 456 456" xmlns="http://www.w3.org/2000/svg">
+  <!-- Caranguejo estilizado (original) -->
+  <g fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+    <!-- patas -->
+    <path d="M168 250 L128 272 L112 302"/>
+    <path d="M172 272 L140 300 L132 330"/>
+    <path d="M288 250 L328 272 L344 302"/>
+    <path d="M284 272 L316 300 L324 330"/>
+    <!-- braços -->
+    <path d="M182 212 L150 176"/>
+    <path d="M274 212 L306 176"/>
+    <!-- olhos -->
+    <path d="M208 206 L202 182"/>
+    <path d="M248 206 L254 182"/>
+  </g>
+  <!-- quelas -->
+  <path d="M150 176 C118 168 112 130 136 116 C134 136 146 148 164 146 C162 160 158 170 150 176 Z" fill="#FFFFFF"/>
+  <path d="M306 176 C338 168 344 130 320 116 C322 136 310 148 292 146 C294 160 298 170 306 176 Z" fill="#FFFFFF"/>
+  <!-- carapaça -->
+  <ellipse cx="228" cy="250" rx="68" ry="50" fill="#FFFFFF"/>
+  <circle cx="202" cy="178" r="9" fill="#FFFFFF"/>
+  <circle cx="254" cy="178" r="9" fill="#FFFFFF"/>
+</svg>

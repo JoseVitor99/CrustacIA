@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="CrustaIA.App.MainPage"
+             BackgroundColor="{AppThemeBinding Light=#F4F1EA, Dark=#11191B}">
+
+    <ScrollView x:Name="Rolagem">
+        <VerticalStackLayout Padding="18,28,18,32" Spacing="14">
+
+            <!-- Cabeçalho -->
+            <VerticalStackLayout Spacing="2">
+                <Label FontSize="28" FontAttributes="Bold">
+                    <Label.FormattedText>
+                        <FormattedString>
+                            <Span Text="Crusta" />
+                            <Span Text="IA" TextColor="{AppThemeBinding Light={StaticResource Mare}, Dark={StaticResource MareEscuro}}" />
+                        </FormattedString>
+                    </Label.FormattedText>
+                </Label>
+                <Label Text="Identificação de crustáceos da Região Norte por imagem"
+                       FontSize="15"
+                       TextColor="{AppThemeBinding Light=#5F6F72, Dark=#9AAEB0}" />
+                <Border x:Name="StatusFundo"
+                        Margin="0,10,0,0"
+                        Padding="12,4"
+                        HorizontalOptions="Start"
+                        StrokeThickness="0"
+                        StrokeShape="RoundRectangle 20"
+                        BackgroundColor="{AppThemeBinding Light=#D7EBE9, Dark=#1F3A3B}">
+                    <Label x:Name="StatusTexto" Text="● verificando servidor…" FontSize="13" />
+                </Border>
+            </VerticalStackLayout>
+
+            <!-- Foto -->
+            <Border Style="{StaticResource Cartao}">
+                <VerticalStackLayout Spacing="12">
+                    <Grid HeightRequest="260">
+                        <Border StrokeShape="RoundRectangle 10"
+                                StrokeDashArray="4,3"
+                                Stroke="{AppThemeBinding Light=#E2DDD2, Dark=#2A3739}"
+                                BackgroundColor="{AppThemeBinding Light=#F4F1EA, Dark=#11191B}">
+                            <Label x:Name="PreviaVazia"
+                                   Text="Tire uma foto ou escolha uma imagem do espécime"
+                                   HorizontalTextAlignment="Center"
+                                   VerticalOptions="Center"
+                                   Margin="20"
+                                   TextColor="{AppThemeBinding Light=#5F6F72, Dark=#9AAEB0}" />
+                        </Border>
+                        <Image x:Name="Previa" Aspect="AspectFit" IsVisible="False" />
+                    </Grid>
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <Button Text="📷 Tirar foto" Style="{StaticResource BotaoSecundario}" Clicked="OnTirarFoto" />
+                        <Button Grid.Column="1" Text="🖼️ Galeria" Style="{StaticResource BotaoSecundario}" Clicked="OnEscolherDaGaleria" />
+                    </Grid>
+
+                    <Grid>
+                        <Button x:Name="BotaoIdentificar"
+                                Text="Identificar espécie"
+                                Style="{StaticResource BotaoPrincipal}"
+                                IsEnabled="False"
+                                Clicked="OnIdentificar" />
+                        <ActivityIndicator x:Name="Carregando"
+                                           IsRunning="False"
+                                           IsVisible="False"
+                                           Color="White"
+                                           HeightRequest="26"
+                                           HorizontalOptions="End"
+                                           Margin="0,0,16,0" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Resultado -->
+            <Border x:Name="CartaoResultado" Style="{StaticResource Cartao}" IsVisible="False">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Espécie mais provável" Style="{StaticResource Rotulo}" />
+                    <Label x:Name="EspecieTexto" FontSize="24" FontAttributes="Bold,Italic" />
+                    <Label x:Name="ConfiancaTexto" FontSize="15"
+                           TextColor="{AppThemeBinding Light=#5F6F72, Dark=#9AAEB0}" />
+
+                    <Border x:Name="Aviso"
+                            IsVisible="False"
+                            Margin="0,6"
+                            Padding="12,10"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 10"
+                            BackgroundColor="{AppThemeBinding Light=#F8E1DA, Dark=#3A2520}">
+                        <Label Text="Confiança baixa. Confirme com chave taxonômica ou especialista. Pode ser uma espécie que o modelo não conhece."
+                               FontSize="14"
+                               TextColor="{AppThemeBinding Light={StaticResource Coral}, Dark={StaticResource CoralEscuro}}" />
+                    </Border>
+
+                    <Label Text="Ranking (3 mais prováveis)" Style="{StaticResource Rotulo}" Margin="0,8,0,0" />
+                    <VerticalStackLayout x:Name="ListaCandidatos" Spacing="12" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Erro -->
+            <Label x:Name="ErroTexto"
+                   IsVisible="False"
+                   TextColor="{AppThemeBinding Light={StaticResource Coral}, Dark={StaticResource CoralEscuro}}" />
+
+            <!-- Servidor -->
+            <Border Style="{StaticResource Cartao}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Servidor" Style="{StaticResource Rotulo}" />
+                    <Label FontSize="13"
+                           Text="Endereço do computador rodando o CrustaIA.Web, na mesma rede Wi-Fi. Ex.: 192.168.0.15:5000 (no emulador Android: 10.0.2.2:5000)"
+                           TextColor="{AppThemeBinding Light=#5F6F72, Dark=#9AAEB0}" />
+                    <Entry x:Name="ServidorEntrada"
+                           Placeholder="192.168.0.15:5000"
+                           Keyboard="Url"
+                           ReturnType="Done"
+                           Completed="OnSalvarServidor" />
+                    <Button Text="Salvar e testar conexão"
+                            Style="{StaticResource BotaoSecundario}"
+                            Clicked="OnSalvarServidor" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Text="Ferramenta de apoio. A identificação final deve ser confirmada com chave taxonômica ou especialista."
+                   FontSize="12"
+                   HorizontalTextAlignment="Center"
+                   TextColor="{AppThemeBinding Light=#5F6F72, Dark=#9AAEB0}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

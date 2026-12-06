@@ -6,7 +6,12 @@ Protótipo para o plano de trabalho "Inteligência artificial para identificaç�
 CrustaIA/
 ├── src/CrustaIA.Core      Código comum: leitura do dataset, divisão, métricas, padronização de imagem
 ├── src/CrustaIA.Trainer   Treina a CNN (transfer learning com ML.NET) e gera os relatórios
-└── src/CrustaIA.Web       App web (ASP.NET Core): tira a foto no celular → espécie + confiança
+├── src/CrustaIA.Web       API + página web (ASP.NET Core): foto → espécie + confiança
+└── src/CrustaIA.App       Aplicativo Android (.NET MAUI) que usa a câmera e consulta a API
+```
+
+```
+ [Celular: CrustaIA.App]  ──foto──▶  [Computador: CrustaIA.Web + CNN]  ──▶  espécie + confiança
 ```
 
 ## Como funciona
@@ -72,7 +77,7 @@ Arquivos gerados em `modelo/`:
 
 > **Dica para a dissertação:** rode com `--arquitetura resnet50` e `--arquitetura mobilenet` (com `--saida` diferente) e compare os `relatorio.txt`.
 
-## 3. Rode o app
+## 3. Rode a API e a página web
 
 ```bash
 dotnet run --project src/CrustaIA.Web -c Release
@@ -117,8 +122,42 @@ curl -F "foto=@caranguejo.jpg" http://localhost:5000/api/identificar
 }
 ```
 
+## 4. Aplicativo Android (CrustaIA.App)
+
+O app tira a foto com a câmera (ou pega da galeria), envia para o CrustaIA.Web e mostra a espécie, a confiança e as 3 mais prováveis. A CNN roda no computador, não no celular.
+
+### Pré-requisitos
+
+- **Visual Studio 2022** (Windows) com a carga de trabalho **".NET Multi-platform App UI development"**, ou, pela linha de comando: `dotnet workload install maui-android`
+- Um celular Android 6.0+ (ou o emulador do Visual Studio)
+
+### Rodar
+
+1. Deixe a API acessível na rede (no computador):
+   ```bash
+   dotnet run --project src/CrustaIA.Web -c Release --urls http://0.0.0.0:5000
+   ```
+   Descubra o IP do computador (`ipconfig` no Windows) e libere a porta 5000 no firewall se pedir.
+2. **No Visual Studio:** abra `CrustaIA.sln`, escolha `CrustaIA.App` como projeto de inicialização e selecione o celular (com depuração USB ativada) ou o emulador. Depois aperte F5.
+   **Ou pela linha de comando**, com o celular conectado via USB:
+   ```bash
+   dotnet build src/CrustaIA.App -f net8.0-android -t:Run
+   ```
+3. No app, no campo **Servidor**, digite `IP-DO-COMPUTADOR:5000` (ex.: `192.168.0.15:5000`) e toque em **Salvar e testar conexão**. No emulador, use `10.0.2.2:5000`.
+
+### Gerar o APK para instalar em outros celulares
+
+```bash
+dotnet publish src/CrustaIA.App -f net8.0-android -c Release
+```
+
+O `.apk` assinado fica em `src/CrustaIA.App/bin/Release/net8.0-android/publish/`. Envie para o celular e instale, permitindo "fontes desconhecidas".
+
+> O app usa `http://` na rede local (sem HTTPS), o que é adequado para laboratório e campo com roteador próprio. Para publicar na internet, coloque a API atrás de HTTPS.
+
 ## Limitações importantes
 
 - O modelo **só conhece as espécies em que foi treinado**. Uma espécie nova vai receber o nome da mais parecida, e é por isso que existe o aviso de baixa confiança.
 - Métricas medidas com poucas fotos de teste variam muito. Ao relatar resultados, informe o número de imagens por espécie.
+- O app precisa de conexão com o computador que roda a API (Wi-Fi local ou roteador levado a campo).
 - Fotos da mesma coleta ou do mesmo indivíduo em treino e teste inflam a acurácia. Se tiver várias fotos de um mesmo espécime, o ideal é mantê-las no mesmo conjunto.
