@@ -30,7 +30,9 @@ public static class TreinoClassificador
         IReadOnlyList<Amostra> treino,
         IReadOnlyList<Amostra> validacao,
         OpcoesTreino op,
-        Action<string>? log = null)
+        Action<string>? log = null,
+        Action<int>? epocaConcluida = null,
+        CancellationToken ct = default)
     {
         if (treino.Count == 0) throw new ArgumentException("Conjunto de treino vazio.");
         if (validacao.Count == 0) throw new ArgumentException("Conjunto de validação vazio.");
@@ -88,6 +90,7 @@ public static class TreinoClassificador
 
         for (int epoca = 1; epoca <= op.EpocasMaximas; epoca++)
         {
+            ct.ThrowIfCancellationRequested();
             rng.Shuffle(ordem);
 
             for (int inicio = 0; inicio < ordem.Length; inicio += op.TamanhoLote)
@@ -145,6 +148,7 @@ public static class TreinoClassificador
                 semMelhora++;
             }
 
+            epocaConcluida?.Invoke(epoca);
             if (epoca == 1 || epoca % 10 == 0)
                 log?.Invoke($"época {epoca,3}: perda validação {perda:0.0000}, acurácia validação {acc:P1}");
             if (semMelhora >= op.Paciencia)

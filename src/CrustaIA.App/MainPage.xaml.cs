@@ -9,28 +9,28 @@ public partial class MainPage : ContentPage
     private static readonly CultureInfo PtBr = new("pt-BR");
 
     private readonly ServicoModelo _modelo;
+    private readonly ServicoBanco _banco;
     private readonly IMediaPicker _camera;
-    private readonly IFilePicker _seletorArquivos;
 
     private byte[]? _foto;
+    private string? _especiePrevista;
     private bool _ocupado;
-    private bool _carregou;
 
-    public MainPage(ServicoModelo modelo, IMediaPicker camera, IFilePicker seletorArquivos)
+    public MainPage(ServicoModelo modelo, ServicoBanco banco, IMediaPicker camera)
     {
         InitializeComponent();
         _modelo = modelo;
+        _banco = banco;
         _camera = camera;
-        _seletorArquivos = seletorArquivos;
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        if (_carregou)
-            return; // voltar da câmera também dispara OnAppearing
-        _carregou = true;
-        AtualizarModelo(await _modelo.CarregarAsync());
+        // Carrega na primeira vez; nas outras só reflete o estado atual
+        // (o modelo pode ter sido trocado na aba Treinar)
+        await _modelo.GarantirCarregadoAsync();
+        AtualizarModelo(_modelo.Problema);
     }
 
     // ---------- Foto ----------
@@ -92,6 +92,7 @@ public partial class MainPage : ContentPage
         try
         {
             var candidatos = await _modelo.IdentificarAsync(_foto);
+            _especiePrevista = candidatos[0].Especie;
             MostrarResultado(candidatos, classificador.LimiarConfianca);
         }
         catch (SixLabors.ImageSharp.ImageFormatException)
@@ -151,47 +152,61 @@ public partial class MainPage : ContentPage
         };
     }
 
-    // ---------- Modelo ----------
+    // ---------- Banco de fotos ----------
 
-    private async void OnImportarModelo(object? sender, EventArgs e)
+    private async void OnSalvarNoBanco(object? sender, EventArgs e)
     {
+        if (_foto is null)
+            return;
+
+        const string NovaEspecie = "+ Nova espécie…";
+        var especies = _banco.ListarEspecies().Select(x => x.Nome).ToList();
+        // a espécie prevista aparece primeiro
+        if (_especiePrevista is not null && especies.Remove(_especiePrevista))
+            especies.Insert(0, _especiePrevista);
+
+        var opcoes = especies.Select(NomeCientifico).Append(NovaEspecie).ToArray();
+        var escolha = await DisplayActionSheet("Salvar a foto em qual espécie?", "Cancelar", null, opcoes);
+        if (escolha is null || escolha == "Cancelar")
+            return;
+
         try
         {
-            var arquivo = await _seletorArquivos.PickAsync(new PickOptions
+            string especie;
+            if (escolha == NovaEspecie)
             {
-                PickerTitle = "Escolha o classificador.json gerado pelo CrustaIA.Trainer",
-            });
-            if (arquivo is null)
-                return;
+                var nome = await DisplayPromptAsync("Nova espécie", "Nome científico (ex.: Ucides cordatus):",
+                    "Criar", "Cancelar", placeholder: "Gênero espécie", maxLength: 80);
+                if (string.IsNullOrWhiteSpace(nome))
+                    return;
+                especie = _banco.CriarEspecie(nome);
+            }
+            else
+            {
+                especie = especies[Array.IndexOf(opcoes, escolha)];
+            }
 
-            await using var stream = await arquivo.OpenReadAsync();
-            var mensagem = await _modelo.ImportarAsync(stream);
-            AtualizarModelo(mensagem);
-            if (mensagem is null)
-                await DisplayAlert("Modelo importado",
-                    $"Pronto: {_modelo.Classificador!.Especies.Count} espécies.", "OK");
+            await _banco.AdicionarFotoAsync(especie, new MemoryStream(_foto));
+            await DisplayAlert("Foto salva",
+                $"Salva em {NomeCientifico(especie)}. Treine de novo (aba Treinar) para o modelo aprender com ela.", "OK");
         }
-        catch (FormatException ex)
+        catch (ArgumentException ex)
         {
-            await DisplayAlert("Arquivo inválido", ex.Message, "OK");
+            await DisplayAlert("Nome inválido", ex.Message, "OK");
+        }
+        catch (SixLabors.ImageSharp.ImageFormatException)
+        {
+            await DisplayAlert("Erro", "Não foi possível ler essa imagem.", "OK");
         }
     }
 
-    private async void OnRemoverImportado(object? sender, EventArgs e)
-    {
-        bool confirmar = await DisplayAlert("Remover modelo importado",
-            "O app volta a usar o modelo que veio instalado. Continuar?", "Sim", "Cancelar");
-        if (confirmar)
-            AtualizarModelo(await _modelo.RemoverImportadoAsync());
-    }
+    // ---------- Modelo ----------
 
     private void AtualizarModelo(string? problema)
     {
-        BotaoRemoverImportado.IsVisible = _modelo.ExisteImportado;
-
         if (_modelo.Classificador is not { } c)
         {
-            DefinirStatus("sem modelo de espécies", ok: false);
+            DefinirStatus("sem modelo · treine na aba Treinar", ok: false);
             ModeloResumo.Text = "Nenhum modelo carregado";
             ModeloDetalhes.Text = problema ?? string.Empty;
             AtualizarBotao();
@@ -206,7 +221,7 @@ public partial class MainPage : ContentPage
         ModeloResumo.Text = resumo;
 
         ModeloDetalhes.Text =
-            (_modelo.UsandoImportado ? "Modelo importado. " : "Modelo incluído no app. ") +
+            (_modelo.UsandoModeloDoAparelho ? "Treinado ou importado neste celular. " : "Modelo que veio instalado no app. ") +
             "Espécies: " + string.Join(", ", c.Especies.Select(NomeCientifico)) + ".";
         AtualizarBotao();
     }

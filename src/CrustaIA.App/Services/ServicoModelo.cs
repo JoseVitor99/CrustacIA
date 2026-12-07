@@ -5,7 +5,9 @@ namespace CrustaIA.App.Services;
 
 /// <summary>
 /// Carrega e roda o modelo no próprio celular, sem internet:
-/// MobileNetV2 (ONNX, dentro do app) + classificador.json (dentro do app ou importado).
+/// MobileNetV2 (ONNX, dentro do app) + classificador.json.
+/// O classificador em uso é, nesta ordem: o treinado/importado no celular,
+/// ou o que veio dentro do app (se ele foi compilado depois de um treino no PC).
 /// </summary>
 public sealed class ServicoModelo
 {
@@ -15,57 +17,36 @@ public sealed class ServicoModelo
     private readonly IFileSystem _arquivos;
     private readonly SemaphoreSlim _trava = new(1, 1);
     private ExtratorCaracteristicas? _extrator;
+    private bool _carregou;
 
     public ServicoModelo(IFileSystem arquivos) => _arquivos = arquivos;
 
     public Identificador? Identificador { get; private set; }
     public ClassificadorLinear? Classificador => Identificador?.Classificador;
 
-    /// <summary>true quando o modelo em uso foi importado pelo usuário (e não o que veio no app).</summary>
-    public bool UsandoImportado { get; private set; }
+    /// <summary>Mensagem do último carregamento quando não há modelo utilizável.</summary>
+    public string? Problema { get; private set; }
 
-    private string CaminhoImportado => Path.Combine(_arquivos.AppDataDirectory, ArquivoClassificador);
-    public bool ExisteImportado => File.Exists(CaminhoImportado);
+    /// <summary>true quando o modelo em uso foi treinado ou importado no próprio celular.</summary>
+    public bool UsandoModeloDoAparelho { get; private set; }
 
-    /// <summary>Carrega (ou recarrega) o modelo. Devolve uma mensagem se não houver modelo utilizável.</summary>
-    public async Task<string?> CarregarAsync()
+    public string CaminhoModeloDoAparelho => Path.Combine(_arquivos.AppDataDirectory, ArquivoClassificador);
+    public bool ExisteModeloDoAparelho => File.Exists(CaminhoModeloDoAparelho);
+
+    /// <summary>Carrega na primeira chamada; depois só devolve o estado atual.</summary>
+    public async Task GarantirCarregadoAsync()
+    {
+        if (!_carregou)
+            await CarregarAsync();
+    }
+
+    /// <summary>A CNN base, carregada uma única vez (é usada para identificar e para treinar).</summary>
+    public async Task<ExtratorCaracteristicas> ObterExtratorAsync()
     {
         await _trava.WaitAsync();
         try
         {
-            // A CNN base é pesada (~9 MB): carrega uma vez só, fora da thread da tela
-            _extrator ??= await Task.Run(async () => new ExtratorCaracteristicas(await LerDoPacoteAsync(ArquivoBase)));
-
-            ClassificadorLinear? classificador = null;
-            UsandoImportado = false;
-            if (ExisteImportado)
-            {
-                classificador = ClassificadorLinear.DeJson(await File.ReadAllTextAsync(CaminhoImportado));
-                UsandoImportado = true;
-            }
-            else if (await TentarLerDoPacoteAsync(ArquivoClassificador) is { } doPacote)
-            {
-                classificador = ClassificadorLinear.DeJson(Encoding.UTF8.GetString(doPacote));
-            }
-
-            if (classificador is null)
-            {
-                Identificador = null;
-                return "Nenhum modelo de espécies no app. Treine com o CrustaIA.Trainer e recompile, ou importe o classificador.json abaixo.";
-            }
-            if (classificador.Dimensao != _extrator.Dimensao)
-            {
-                Identificador = null;
-                return "O classificador foi treinado com outro modelo base e não é compatível.";
-            }
-
-            Identificador = new Identificador(_extrator, classificador);
-            return null;
-        }
-        catch (FormatException e)
-        {
-            Identificador = null;
-            return e.Message;
+            return await ObterExtratorSemTravaAsync();
         }
         finally
         {
@@ -73,20 +54,76 @@ public sealed class ServicoModelo
         }
     }
 
-    /// <summary>Confere e salva um classificador.json escolhido pelo usuário. Lança FormatException se for inválido.</summary>
+    private async Task<ExtratorCaracteristicas> ObterExtratorSemTravaAsync() =>
+        _extrator ??= await Task.Run(async () => new ExtratorCaracteristicas(await LerDoPacoteAsync(ArquivoBase)));
+
+    /// <summary>Carrega (ou recarrega) o classificador. Devolve uma mensagem se não houver modelo utilizável.</summary>
+    public async Task<string?> CarregarAsync()
+    {
+        await _trava.WaitAsync();
+        try
+        {
+            _carregou = true;
+            var extrator = await ObterExtratorSemTravaAsync();
+
+            ClassificadorLinear? classificador = null;
+            UsandoModeloDoAparelho = false;
+            if (ExisteModeloDoAparelho)
+            {
+                classificador = ClassificadorLinear.DeJson(await File.ReadAllTextAsync(CaminhoModeloDoAparelho));
+                UsandoModeloDoAparelho = true;
+            }
+            else if (await TentarLerDoPacoteAsync(ArquivoClassificador) is { } doPacote)
+            {
+                classificador = ClassificadorLinear.DeJson(Encoding.UTF8.GetString(doPacote));
+            }
+
+            if (classificador is null)
+                return Definir(null, "Ainda não há modelo de espécies. Cadastre fotos na aba \"Banco de fotos\" e treine na aba \"Treinar\".");
+            if (classificador.Dimensao != extrator.Dimensao)
+                return Definir(null, "O classificador foi treinado com outro modelo base e não é compatível.");
+
+            return Definir(new Identificador(extrator, classificador), null);
+        }
+        catch (FormatException e)
+        {
+            return Definir(null, e.Message);
+        }
+        finally
+        {
+            _trava.Release();
+        }
+    }
+
+    private string? Definir(Identificador? identificador, string? problema)
+    {
+        Identificador = identificador;
+        Problema = problema;
+        return problema;
+    }
+
+    /// <summary>Passa a usar um classificador recém-treinado no celular.</summary>
+    public async Task<string?> UsarModeloAsync(ClassificadorLinear classificador)
+    {
+        await File.WriteAllTextAsync(CaminhoModeloDoAparelho, classificador.ParaJson());
+        return await CarregarAsync();
+    }
+
+    /// <summary>Confere e passa a usar um classificador.json escolhido pelo usuário. Lança FormatException se for inválido.</summary>
     public async Task<string?> ImportarAsync(Stream arquivo)
     {
         using var leitor = new StreamReader(arquivo, Encoding.UTF8);
         var json = await leitor.ReadToEndAsync();
         ClassificadorLinear.DeJson(json); // valida antes de substituir
-        await File.WriteAllTextAsync(CaminhoImportado, json);
+        await File.WriteAllTextAsync(CaminhoModeloDoAparelho, json);
         return await CarregarAsync();
     }
 
-    public async Task<string?> RemoverImportadoAsync()
+    /// <summary>Apaga o modelo treinado/importado no celular e volta ao que veio no app (se houver).</summary>
+    public async Task<string?> RemoverModeloDoAparelhoAsync()
     {
-        if (ExisteImportado)
-            File.Delete(CaminhoImportado);
+        if (ExisteModeloDoAparelho)
+            File.Delete(CaminhoModeloDoAparelho);
         return await CarregarAsync();
     }
 

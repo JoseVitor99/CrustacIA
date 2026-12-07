@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="CrustaIA.App.MainPage"
+             Shell.NavBarIsVisible="False"
              BackgroundColor="{AppThemeBinding Light=#F4F1EA, Dark=#11191B}">
 
     <ScrollView x:Name="Rolagem">
@@ -93,6 +94,14 @@
 
                     <Label Text="Ranking (3 mais prováveis)" Style="{StaticResource Rotulo}" Margin="0,8,0,0" />
                     <VerticalStackLayout x:Name="ListaCandidatos" Spacing="12" />
+
+                    <Button Text="Salvar esta foto no banco de fotos"
+                            Style="{StaticResource BotaoSecundario}"
+                            Margin="0,10,0,0"
+                            Clicked="OnSalvarNoBanco" />
+                    <Label Text="Confirmou a espécie? Salvar a foto ajuda o próximo treino a ficar melhor."
+                           FontSize="12"
+                           TextColor="{AppThemeBinding Light=#5F6F72, Dark=#9AAEB0}" />
                 </VerticalStackLayout>
             </Border>
 
@@ -104,18 +113,13 @@
             <!-- Modelo -->
             <Border Style="{StaticResource Cartao}">
                 <VerticalStackLayout Spacing="8">
-                    <Label Text="Modelo" Style="{StaticResource Rotulo}" />
+                    <Label Text="Modelo em uso" Style="{StaticResource Rotulo}" />
                     <Label x:Name="ModeloResumo" FontSize="15" Text="carregando…" />
                     <Label x:Name="ModeloDetalhes" FontSize="13"
                            TextColor="{AppThemeBinding Light=#5F6F72, Dark=#9AAEB0}" />
-                    <Button Text="Importar modelo (classificador.json)"
-                            Style="{StaticResource BotaoSecundario}"
-                            Clicked="OnImportarModelo" />
-                    <Button x:Name="BotaoRemoverImportado"
-                            Text="Voltar ao modelo que veio no app"
-                            Style="{StaticResource BotaoSecundario}"
-                            IsVisible="False"
-                            Clicked="OnRemoverImportado" />
+                    <Label Text="Para cadastrar espécies e treinar, use as abas Banco de fotos e Treinar."
+                           FontSize="12"
+                           TextColor="{AppThemeBinding Light=#5F6F72, Dark=#9AAEB0}" />
                 </VerticalStackLayout>
             </Border>
 

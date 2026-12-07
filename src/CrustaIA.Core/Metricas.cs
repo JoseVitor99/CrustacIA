@@ -80,6 +80,19 @@ public sealed class RelatorioMetricas
 
     public ResumoMetricas Resumo() => new(Total, Acuracia, F1Macro);
 
+    /// <summary>Lê um metricas.json salvo por <see cref="ParaJson"/>.</summary>
+    public static RelatorioMetricas? DeJson(string json)
+    {
+        try
+        {
+            return System.Text.Json.JsonSerializer.Deserialize(json, CoreJson.Default.RelatorioMetricas);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return null;
+        }
+    }
+
     public string FormatarTexto()
     {
         var ci = CultureInfo.InvariantCulture;

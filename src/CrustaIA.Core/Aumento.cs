@@ -2,7 +2,7 @@ using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Processing;
 
-namespace CrustaIA.Trainer;
+namespace CrustaIA.Core;
 
 /// <summary>
 /// Data augmentation: cria variações de uma foto de TREINO (recorte, espelhamento,

@@ -11,8 +11,8 @@
 
     <ApplicationTitle>CrustaIA</ApplicationTitle>
     <ApplicationId>com.josevitor.crustaia</ApplicationId>
-    <ApplicationDisplayVersion>2.0</ApplicationDisplayVersion>
-    <ApplicationVersion>2</ApplicationVersion>
+    <ApplicationDisplayVersion>3.0</ApplicationDisplayVersion>
+    <ApplicationVersion>3</ApplicationVersion>
 
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">23.0</SupportedOSPlatformVersion>
   </PropertyGroup>
@@ -25,6 +25,7 @@
   <ItemGroup>
     <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#0F5E63" />
     <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0F5E63" BaseSize="128,128" />
+    <MauiImage Include="Resources\Images\*.svg" />
   </ItemGroup>
 
   <!-- O modelo vai DENTRO do app: funciona sem internet -->

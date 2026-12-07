@@ -2,11 +2,8 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using CrustaIA.Core;
-using CrustaIA.Trainer;
-using SixLabors.ImageSharp;
 
 Console.OutputEncoding = Encoding.UTF8;
-var ci = CultureInfo.InvariantCulture;
 
 var cfg = Argumentos.Ler(args);
 if (cfg is null)
@@ -19,124 +16,59 @@ if (!File.Exists(cfg.Base))
     Console.Error.WriteLine($"Modelo base não encontrado: {cfg.Base}");
     return 1;
 }
-Directory.CreateDirectory(cfg.Saida);
 var relogio = Stopwatch.StartNew();
 
-// ---------- 1. Dataset ----------
-Console.WriteLine($"[1/5] Lendo dataset em {cfg.Dados}");
+Console.WriteLine($"Lendo fotos em {cfg.Dados}");
 var imagens = Dataset.Carregar(cfg.Dados);
-if (imagens.Count == 0)
-{
-    Console.Error.WriteLine("Nenhuma imagem encontrada. Crie uma subpasta por espécie com as fotos dentro (veja o README).");
-    return 1;
-}
 foreach (var g in imagens.GroupBy(i => i.Label))
-    Console.WriteLine($"  {g.Key}: {g.Count()} imagens");
+    Console.WriteLine($"  {g.Key}: {g.Count()} fotos");
 
-// ---------- 2. CNN: características de todas as fotos ----------
-Console.WriteLine($"[2/5] Extraindo características com a MobileNetV2 ({Path.GetFileName(cfg.Base)})");
 using var extrator = ExtratorCaracteristicas.DeArquivo(cfg.Base);
-var caracteristicas = new Dictionary<string, float[]>();
-var validas = new List<ImagemRotulada>();
-for (int i = 0; i < imagens.Count; i++)
+var etapaAnterior = (EtapaTreino?)null;
+var progresso = new ProgressoConsole(p =>
 {
-    var img = imagens[i];
-    try
+    if (p.Etapa != etapaAnterior)
     {
-        using var foto = await Imagem.CarregarAsync(img.ImagePath);
-        caracteristicas[img.ImagePath] = extrator.Extrair(Imagem.ParaTensor(foto));
-        validas.Add(img);
+        Console.WriteLine($"[{(int)p.Etapa + 1}/4] {p.Etapa switch
+        {
+            EtapaTreino.LendoFotos => "Extraindo características com a MobileNetV2",
+            EtapaTreino.GerandoVariacoes => "Gerando variações (data augmentation)",
+            EtapaTreino.Treinando => "Treinando a camada final",
+            _ => "Avaliando no conjunto de teste (fotos nunca vistas no treino)",
+        }}");
+        etapaAnterior = p.Etapa;
     }
-    catch (Exception e) when (e is ImageFormatException or IOException)
-    {
-        Console.WriteLine($"  AVISO: arquivo ignorado (não é imagem válida): {img.ImagePath}");
-    }
-    if ((i + 1) % 50 == 0 || i + 1 == imagens.Count)
-        Console.WriteLine($"  {i + 1}/{imagens.Count}");
+    if (p.Etapa is EtapaTreino.LendoFotos or EtapaTreino.GerandoVariacoes && (p.Atual % 50 == 0 || p.Atual == p.Total))
+        Console.WriteLine($"  {p.Atual}/{p.Total}");
+});
+
+ResultadoPipeline resultado;
+try
+{
+    resultado = await PipelineTreino.ExecutarAsync(
+        imagens, extrator,
+        new OpcoesPipeline(cfg.Aumento, cfg.Balancear, cfg.Semente, cfg.Epocas, cfg.L2, cfg.Limiar),
+        cache: null, progresso, msg => Console.WriteLine($"  {msg}"));
 }
-
-// ---------- 3. Divisão estratificada + data augmentation ----------
-Console.WriteLine("[3/5] Dividindo em treino (70%), validação (15%) e teste (15%)");
-var divisao = Dataset.DividirEstratificado(validas, 0.15, 0.15, cfg.Semente);
-foreach (var d in divisao.EspeciesDescartadas)
-    Console.WriteLine($"  AVISO: espécie ignorada por ter poucas imagens (mínimo 5): {d}");
-
-var especies = divisao.Treino.Select(i => i.Label).Distinct().OrderBy(s => s, StringComparer.Ordinal).ToList();
-if (especies.Count < 2)
+catch (ErroTreino e)
 {
-    Console.Error.WriteLine("São necessárias pelo menos 2 espécies com 5 ou mais imagens válidas cada.");
+    Console.Error.WriteLine(e.Message);
     return 1;
 }
-Console.WriteLine($"  treino={divisao.Treino.Count}  validação={divisao.Validacao.Count}  teste={divisao.Teste.Count}");
 
-await File.WriteAllLinesAsync(Path.Combine(cfg.Saida, "divisao.csv"),
-    new[] { "conjunto;especie;arquivo" }
-        .Concat(divisao.Treino.Select(i => $"treino;{i.Label};{i.ImagePath}"))
-        .Concat(divisao.Validacao.Select(i => $"validacao;{i.Label};{i.ImagePath}"))
-        .Concat(divisao.Teste.Select(i => $"teste;{i.Label};{i.ImagePath}")));
-
-Amostra ParaAmostra(ImagemRotulada i) => new(caracteristicas[i.ImagePath], especies.IndexOf(i.Label));
-var treino = divisao.Treino.Select(ParaAmostra).ToList();
-
-Console.WriteLine($"  Data augmentation: {cfg.Aumento} variações por foto, balancear={cfg.Balancear}");
-var rng = new Random(cfg.Semente);
-var grupos = divisao.Treino.GroupBy(i => i.Label).ToList();
-int maior = grupos.Max(g => g.Count());
-foreach (var grupo in grupos)
-{
-    var originais = grupo.ToList();
-    int alvo = (cfg.Balancear ? maior : originais.Count) * (1 + cfg.Aumento);
-    int gerar = Math.Max(0, alvo - originais.Count);
-    for (int n = 0; n < gerar; n++)
-    {
-        using var foto = await Imagem.CarregarAsync(originais[n % originais.Count].ImagePath);
-        using var variacao = Aumento.Variar(foto, rng);
-        treino.Add(new Amostra(extrator.Extrair(Imagem.ParaTensor(variacao)), especies.IndexOf(grupo.Key)));
-    }
-    Console.WriteLine($"  {grupo.Key}: {originais.Count} originais + {gerar} variações");
-}
-
-// ---------- 4. Treino da camada final ----------
-Console.WriteLine($"[4/5] Treinando a camada final ({treino.Count} exemplos, {especies.Count} espécies)");
-var resultado = TreinoClassificador.Treinar(
-    especies,
-    treino,
-    divisao.Validacao.Select(ParaAmostra).ToList(),
-    new OpcoesTreino(EpocasMaximas: cfg.Epocas, L2: cfg.L2, Semente: cfg.Semente),
-    msg => Console.WriteLine($"  {msg}"));
-Console.WriteLine($"  melhor época: {resultado.MelhorEpoca} (acurácia na validação {resultado.AcuraciaValidacao.ToString("P1", ci)})");
-
-// ---------- 5. Avaliação no teste ----------
-Console.WriteLine("[5/5] Avaliando no conjunto de teste (fotos nunca vistas no treino)");
-var modelo = resultado.Modelo;
-modelo.LimiarConfianca = cfg.Limiar;
-
-var previsoes = divisao.Teste.Select(i =>
-{
-    var p = modelo.Probabilidades(caracteristicas[i.ImagePath]);
-    var melhor = Ranking.TopK(p, especies, 1)[0];
-    return (Imagem: i, Previsto: melhor.Especie, Confianca: melhor.Confianca);
-}).ToList();
-
-var metricas = RelatorioMetricas.Calcular(especies, previsoes.Select(p => (p.Imagem.Label, p.Previsto)));
-modelo.Teste = metricas.Resumo();
-
-var arquivoModelo = Path.Combine(cfg.Saida, "classificador.json");
-modelo.Salvar(arquivoModelo);
-var relatorio = metricas.FormatarTexto();
-await File.WriteAllTextAsync(Path.Combine(cfg.Saida, "relatorio.txt"), relatorio);
-await File.WriteAllTextAsync(Path.Combine(cfg.Saida, "metricas.json"), metricas.ParaJson());
-await File.WriteAllLinesAsync(Path.Combine(cfg.Saida, "erros_teste.csv"),
-    new[] { "arquivo;especie_real;especie_prevista;confianca" }.Concat(
-        previsoes.Where(p => p.Imagem.Label != p.Previsto)
-                 .Select(p => $"{p.Imagem.ImagePath};{p.Imagem.Label};{p.Previsto};{p.Confianca.ToString("0.000", ci)}")));
-
+resultado.SalvarArquivos(cfg.Saida);
 Console.WriteLine();
-Console.WriteLine(relatorio);
+Console.WriteLine(resultado.Relatorio());
 Console.WriteLine($"Pronto em {relogio.Elapsed.TotalMinutes:0.0} min.");
-Console.WriteLine($"Modelo salvo em {Path.GetFullPath(arquivoModelo)}");
+Console.WriteLine($"Modelo salvo em {Path.GetFullPath(Path.Combine(cfg.Saida, "classificador.json"))}");
 Console.WriteLine("Recompile o CrustaIA.App para incluir o modelo no aplicativo, ou importe esse arquivo pelo próprio app.");
 return 0;
+
+/// <summary>IProgress síncrono (o Progress&lt;T&gt; padrão entrega fora de ordem no console).</summary>
+internal sealed class ProgressoConsole(Action<ProgressoTreino> acao) : IProgress<ProgressoTreino>
+{
+    public void Report(ProgressoTreino valor) => acao(valor);
+}
 
 // ---------- Argumentos ----------
 internal sealed record Argumentos(
