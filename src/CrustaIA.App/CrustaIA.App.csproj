@@ -11,8 +11,8 @@
 
     <ApplicationTitle>CrustaIA</ApplicationTitle>
     <ApplicationId>com.josevitor.crustaia</ApplicationId>
-    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
-    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>2.0</ApplicationDisplayVersion>
+    <ApplicationVersion>2</ApplicationVersion>
 
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">23.0</SupportedOSPlatformVersion>
   </PropertyGroup>
@@ -27,8 +27,23 @@
     <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0F5E63" BaseSize="128,128" />
   </ItemGroup>
 
+  <!-- O modelo vai DENTRO do app: funciona sem internet -->
+  <ItemGroup>
+    <!-- CNN base (MobileNetV2), sempre incluída -->
+    <MauiAsset Include="..\..\modelo-base\mobilenetv2-features.onnx" LogicalName="mobilenetv2-features.onnx" />
+    <!-- Camada final com as suas espécies, gerada pelo CrustaIA.Trainer (incluída se já tiver sido treinada) -->
+    <MauiAsset Include="..\..\modelo\classificador.json" LogicalName="classificador.json"
+               Condition="Exists('..\..\modelo\classificador.json')" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
+    <!-- Referência direta para garantir as bibliotecas nativas do ONNX Runtime no APK -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.20.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CrustaIA.Core\CrustaIA.Core.csproj" />
   </ItemGroup>
 
 </Project>

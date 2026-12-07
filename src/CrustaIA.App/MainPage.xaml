@@ -27,7 +27,7 @@
                         StrokeThickness="0"
                         StrokeShape="RoundRectangle 20"
                         BackgroundColor="{AppThemeBinding Light=#D7EBE9, Dark=#1F3A3B}">
-                    <Label x:Name="StatusTexto" Text="● verificando servidor…" FontSize="13" />
+                    <Label x:Name="StatusTexto" Text="● carregando modelo…" FontSize="13" />
                 </Border>
             </VerticalStackLayout>
 
@@ -101,21 +101,21 @@
                    IsVisible="False"
                    TextColor="{AppThemeBinding Light={StaticResource Coral}, Dark={StaticResource CoralEscuro}}" />
 
-            <!-- Servidor -->
+            <!-- Modelo -->
             <Border Style="{StaticResource Cartao}">
                 <VerticalStackLayout Spacing="8">
-                    <Label Text="Servidor" Style="{StaticResource Rotulo}" />
-                    <Label FontSize="13"
-                           Text="Endereço do computador rodando o CrustaIA.Web, na mesma rede Wi-Fi. Ex.: 192.168.0.15:5000 (no emulador Android: 10.0.2.2:5000)"
+                    <Label Text="Modelo" Style="{StaticResource Rotulo}" />
+                    <Label x:Name="ModeloResumo" FontSize="15" Text="carregando…" />
+                    <Label x:Name="ModeloDetalhes" FontSize="13"
                            TextColor="{AppThemeBinding Light=#5F6F72, Dark=#9AAEB0}" />
-                    <Entry x:Name="ServidorEntrada"
-                           Placeholder="192.168.0.15:5000"
-                           Keyboard="Url"
-                           ReturnType="Done"
-                           Completed="OnSalvarServidor" />
-                    <Button Text="Salvar e testar conexão"
+                    <Button Text="Importar modelo (classificador.json)"
                             Style="{StaticResource BotaoSecundario}"
-                            Clicked="OnSalvarServidor" />
+                            Clicked="OnImportarModelo" />
+                    <Button x:Name="BotaoRemoverImportado"
+                            Text="Voltar ao modelo que veio no app"
+                            Style="{StaticResource BotaoSecundario}"
+                            IsVisible="False"
+                            Clicked="OnRemoverImportado" />
                 </VerticalStackLayout>
             </Border>
 

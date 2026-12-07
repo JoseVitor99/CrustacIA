@@ -75,6 +75,11 @@ public sealed class RelatorioMetricas
         };
     }
 
+    public string ParaJson() =>
+        System.Text.Json.JsonSerializer.Serialize(this, CoreJson.Default.RelatorioMetricas);
+
+    public ResumoMetricas Resumo() => new(Total, Acuracia, F1Macro);
+
     public string FormatarTexto()
     {
         var ci = CultureInfo.InvariantCulture;

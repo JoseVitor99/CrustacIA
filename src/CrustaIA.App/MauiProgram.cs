@@ -9,9 +9,10 @@ public static class MauiProgram
         var builder = MauiApp.CreateBuilder();
         builder.UseMauiApp<App>();
 
-        builder.Services.AddSingleton(Preferences.Default);
+        builder.Services.AddSingleton(FileSystem.Current);
         builder.Services.AddSingleton(MediaPicker.Default);
-        builder.Services.AddSingleton<CrustaApiClient>();
+        builder.Services.AddSingleton(FilePicker.Default);
+        builder.Services.AddSingleton<ServicoModelo>();
         builder.Services.AddTransient<MainPage>();
 
         return builder.Build();

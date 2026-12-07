@@ -1,37 +1,54 @@
 using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Formats;
+using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Processing;
 
 namespace CrustaIA.Core;
 
 /// <summary>
-/// Padronização das fotos. É usada no treino E no app, para que a CNN veja as
-/// imagens sempre do mesmo jeito: rotação do celular corrigida (EXIF), lado maior
-/// com no máximo 1024 px e formato JPEG (aceita PNG, WebP, BMP, TIFF...).
-/// Lança ImageFormatException se o arquivo não for uma imagem válida.
+/// Leitura de fotos e conversão para a entrada da CNN. É o MESMO código no
+/// treinador, no app web e no aplicativo do celular, para a rede ver as imagens
+/// sempre do mesmo jeito.
 /// </summary>
 public static class Imagem
 {
-    public const int LadoMaximo = 1024;
+    /// <summary>Tamanho de entrada da MobileNetV2.</summary>
+    public const int Lado = 224;
 
-    public static async Task<byte[]> NormalizarAsync(Stream entrada, CancellationToken ct = default)
+    // Decodifica direto em tamanho reduzido: fotos de 12+ MP do celular ficam bem mais leves
+    private static readonly DecoderOptions Decodificacao = new() { TargetSize = new Size(640, 640) };
+
+    /// <summary>
+    /// Abre a foto e corrige a rotação do celular (EXIF).
+    /// Lança ImageFormatException se não for uma imagem válida.
+    /// </summary>
+    public static async Task<Image<Rgb24>> CarregarAsync(Stream entrada, CancellationToken ct = default)
     {
-        using var img = await Image.LoadAsync(entrada, ct);
-        Padronizar(img);
-        using var saida = new MemoryStream();
-        await img.SaveAsJpegAsync(saida, ct);
-        return saida.ToArray();
+        var img = await Image.LoadAsync<Rgb24>(Decodificacao, entrada, ct);
+        img.Mutate(x => x.AutoOrient());
+        return img;
     }
 
-    public static async Task NormalizarArquivoAsync(string origem, string destino, CancellationToken ct = default)
+    public static async Task<Image<Rgb24>> CarregarAsync(string caminho, CancellationToken ct = default)
     {
-        using var img = await Image.LoadAsync(origem, ct);
-        Padronizar(img);
-        Directory.CreateDirectory(Path.GetDirectoryName(destino)!);
-        await img.SaveAsJpegAsync(destino, ct);
+        await using var arquivo = File.OpenRead(caminho);
+        return await CarregarAsync(arquivo, ct);
     }
 
-    private static void Padronizar(Image img) =>
-        img.Mutate(x => x
-            .AutoOrient()
-            .Resize(new ResizeOptions { Size = new Size(LadoMaximo, LadoMaximo), Mode = ResizeMode.Max }));
+    /// <summary>
+    /// Recorta o centro (mantendo a proporção), reduz para 224×224 e normaliza.
+    /// </summary>
+    public static float[] ParaTensor(Image<Rgb24> img)
+    {
+        using var reduzida = img.Clone(x => x.Resize(new ResizeOptions
+        {
+            Size = new Size(Lado, Lado),
+            Mode = ResizeMode.Crop,
+            Sampler = KnownResamplers.Triangle, // bilinear
+        }));
+
+        var rgb = new byte[Lado * Lado * 3];
+        reduzida.CopyPixelDataTo(rgb);
+        return Preprocessamento.Normalizar(rgb, Lado, Lado);
+    }
 }
