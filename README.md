@@ -1,17 +1,17 @@
-# CrustaIA: identificação de crustáceos por imagem (C# / .NET 10)
+# CrustacIA: identificação de crustáceos por imagem (C# / .NET 10)
 
 Protótipo para o plano de trabalho "Inteligência artificial para identificação de crustáceos da Região Norte".
 
 O **aplicativo Android é independente e funciona 100% offline**: você cadastra as espécies, fotografa os exemplares, **treina o modelo e identifica tudo no próprio celular**, sem computador, internet ou servidor. O computador continua sendo opcional, para quem quiser treinar com bancos de fotos maiores ou gerar relatórios para a dissertação.
 
 ```
-CrustaIA/
+CrustacIA/
 ├── .github/workflows/     Gera o APK automaticamente na nuvem do GitHub
 ├── modelo-base/           MobileNetV2 (ONNX, 8,8 MB): a CNN pré-treinada, igual em todos os projetos
-├── src/CrustaIA.Core      Código comum: leitura da foto, CNN, classificador, métricas
-├── src/CrustaIA.App       Aplicativo Android (.NET MAUI): banco de fotos + treino + identificação, offline
-├── src/CrustaIA.Trainer   (opcional) Treina no computador com a pasta dados/
-└── src/CrustaIA.Web       (opcional) Página web + API para usar no computador
+├── src/CrustacIA.Core      Código comum: leitura da foto, CNN, classificador, métricas
+├── src/CrustacIA.App       Aplicativo Android (.NET MAUI): banco de fotos + treino + identificação, offline
+├── src/CrustacIA.Trainer   (opcional) Treina no computador com a pasta dados/
+└── src/CrustacIA.Web       (opcional) Página web + API para usar no computador
 ```
 
 ## Como funciona
@@ -67,7 +67,7 @@ Depois de instalar o app (veja "Instalar no celular" abaixo), ele tem três abas
 Crie a pasta `dados/` na raiz do projeto, com uma subpasta por espécie (ou descompacte ali um .zip exportado pelo app). O nome da pasta é o nome exibido (`_` vira espaço):
 
 ```
-CrustaIA/dados/
+CrustacIA/dados/
 ├── Ucides_cordatus/            foto001.jpg, foto002.jpg, ...
 ├── Macrobrachium_amazonicum/   ...
 └── Callinectes_bocourti/       ...
@@ -79,13 +79,13 @@ CrustaIA/dados/
 
 ### 2. Treine o modelo
 
-Na pasta `CrustaIA/`:
+Na pasta `CrustacIA/`:
 
 ```bash
-dotnet run --project src/CrustaIA.Trainer -c Release
+dotnet run --project src/CrustacIA.Trainer -c Release
 ```
 
-No Visual Studio: defina `CrustaIA.Trainer` como projeto de inicialização e aperte F5. Ele encontra `dados/` sozinho.
+No Visual Studio: defina `CrustacIA.Trainer` como projeto de inicialização e aperte F5. Ele encontra `dados/` sozinho.
 
 | Opção | Padrão | Para quê |
 |---|---|---|
@@ -113,20 +113,20 @@ Arquivos gerados em `modelo/`:
 
 1. (Opcional) Se você treinou no PC, o `modelo/classificador.json` é **incluído automaticamente** no app ao compilar. Sem ele, o app abre sem modelo e você treina pelo próprio celular.
 2. No celular, ative o **modo desenvolvedor** e a **depuração USB**, e conecte no computador.
-3. No Visual Studio, abra `CrustaIA.sln`, escolha `CrustaIA.App` como projeto de inicialização, selecione o celular e aperte F5.
+3. No Visual Studio, abra `CrustacIA.sln`, escolha `CrustacIA.App` como projeto de inicialização, selecione o celular e aperte F5.
 
 Ou pela linha de comando:
 ```bash
-dotnet build src/CrustaIA.App -f net10.0-android -t:Run
+dotnet build src/CrustacIA.App -f net10.0-android -t:Run
 ```
 
 ### Gerar o APK para instalar em qualquer celular
 
 ```bash
-dotnet publish src/CrustaIA.App -f net10.0-android -c Release
+dotnet publish src/CrustacIA.App -f net10.0-android -c Release
 ```
 
-O `.apk` fica em `src/CrustaIA.App/bin/Release/net10.0-android/publish/` (o arquivo que termina em `-Signed.apk`). Envie por WhatsApp, Drive ou cabo e instale, permitindo "instalar apps desconhecidos". **Depois de instalado, não precisa de internet.**
+O `.apk` fica em `src/CrustacIA.App/bin/Release/net10.0-android/publish/` (o arquivo que termina em `-Signed.apk`). Envie por WhatsApp, Drive ou cabo e instale, permitindo "instalar apps desconhecidos". **Depois de instalado, não precisa de internet.**
 
 ### Modelo em uso
 
@@ -144,7 +144,7 @@ O arquivo `.github/workflows/gerar-apk.yml` faz o GitHub compilar o APK na nuvem
 2. Abra a aba **Actions** do repositório e espere o "Gerar APK" ficar verde (uns 10 a 20 minutos na primeira vez).
 3. Mande para quem você quiser este link, que sempre aponta para a versão mais nova:
    ```
-   https://github.com/JoseVitor99/CrustaIA/releases/latest/download/CrustaIA.apk
+   https://github.com/JoseVitor99/CrustacIA/releases/latest/download/CrustacIA.apk
    ```
 4. A pessoa abre o link no celular Android, baixa, toca no arquivo e permite **"instalar apps desconhecidos"**.
 
@@ -153,10 +153,10 @@ Para gerar de novo sem mudar nada no código: aba **Actions → Gerar APK → Ru
 ### Opção B: gerar no seu PC e mandar o arquivo
 
 ```bash
-dotnet publish src/CrustaIA.App -f net10.0-android -c Release
+dotnet publish src/CrustacIA.App -f net10.0-android -c Release
 ```
 
-Envie o `*-Signed.apk` da pasta `src/CrustaIA.App/bin/Release/net10.0-android/publish/` por WhatsApp, Telegram ou Google Drive. Pelo WhatsApp, mande como **documento**.
+Envie o `*-Signed.apk` da pasta `src/CrustacIA.App/bin/Release/net10.0-android/publish/` por WhatsApp, Telegram ou Google Drive. Pelo WhatsApp, mande como **documento**.
 
 ### O modelo de espécies vai junto?
 
@@ -171,27 +171,27 @@ O Android só aceita instalar uma versão nova **por cima** da antiga (mantendo 
 
 1. Crie a chave no seu PC. O `keytool` vem com o Java, instalado junto com o Android no Visual Studio:
    ```bash
-   keytool -genkeypair -v -keystore crustaia.keystore -alias crustaia -keyalg RSA -keysize 2048 -validity 10000
+   keytool -genkeypair -v -keystore crustacia.keystore -alias crustacia -keyalg RSA -keysize 2048 -validity 10000
    ```
    Guarde o arquivo e a senha em lugar seguro, **fora do repositório**. Se perder, não dá mais para atualizar o app por cima.
 2. Converta para texto. No PowerShell:
    ```powershell
-   [Convert]::ToBase64String([IO.File]::ReadAllBytes("crustaia.keystore")) | Set-Clipboard
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("crustacia.keystore")) | Set-Clipboard
    ```
-   No Linux ou Mac: `base64 -w0 crustaia.keystore`.
+   No Linux ou Mac: `base64 -w0 crustacia.keystore`.
 3. No GitHub, vá em **Settings → Secrets and variables → Actions → New repository secret** e crie três segredos:
    - `ANDROID_KEYSTORE_BASE64`: o texto copiado no passo 2
-   - `ANDROID_KEY_ALIAS`: `crustaia`
+   - `ANDROID_KEY_ALIAS`: `crustacia`
    - `ANDROID_KEY_PASSWORD`: a senha escolhida no passo 1
 
 Daí em diante, todo APK gerado atualiza por cima do anterior. Por precaução, peça para a pessoa exportar o banco de fotos (.zip) antes de qualquer reinstalação.
 
 ### E se a pessoa tiver iPhone?
 
-O app é só para Android. Publicar para iPhone exige um Mac e uma conta paga de desenvolvedor Apple. Para alguém com iPhone **ver** o projeto, use a página web: rode o `CrustaIA.Web` no seu PC e crie um link público temporário com o [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/):
+O app é só para Android. Publicar para iPhone exige um Mac e uma conta paga de desenvolvedor Apple. Para alguém com iPhone **ver** o projeto, use a página web: rode o `CrustacIA.Web` no seu PC e crie um link público temporário com o [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/):
 
 ```bash
-dotnet run --project src/CrustaIA.Web -c Release --urls http://localhost:5000
+dotnet run --project src/CrustacIA.Web -c Release --urls http://localhost:5000
 cloudflared tunnel --url http://localhost:5000
 ```
 
@@ -200,7 +200,7 @@ O `cloudflared` mostra um endereço `https://….trycloudflare.com` que funciona
 ## (Opcional) Página web no computador
 
 ```bash
-dotnet run --project src/CrustaIA.Web -c Release
+dotnet run --project src/CrustacIA.Web -c Release
 ```
 
 Abra o endereço mostrado no terminal (ex.: `http://localhost:5000`). Ela usa os mesmos `modelo-base/` e `modelo/`.

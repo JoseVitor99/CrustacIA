@@ -1,8 +1,8 @@
-# Gera o APK do CrustaIA na nuvem do GitHub a cada push na branch main
+# Gera o APK do CrustacIA na nuvem do GitHub a cada push na branch main
 # (ou manualmente na aba Actions → "Gerar APK" → "Run workflow").
 #
 # O APK fica disponível em um link fixo para compartilhar:
-#   https://github.com/<seu-usuario>/CrustaIA/releases/latest/download/CrustaIA.apk
+#   https://github.com/<seu-usuario>/CrustacIA/releases/latest/download/CrustacIA.apk
 #
 # Assinatura: se os segredos ANDROID_KEYSTORE_BASE64, ANDROID_KEY_ALIAS e
 # ANDROID_KEY_PASSWORD existirem (veja o README), o APK é assinado sempre com
@@ -47,7 +47,7 @@ jobs:
 
       - name: Instalar as dependências do Android SDK
         run: >
-          dotnet build src/CrustaIA.App/CrustaIA.App.csproj
+          dotnet build src/CrustacIA.App/CrustacIA.App.csproj
           -t:InstallAndroidDependencies
           -f net10.0-android
           "-p:AndroidSdkDirectory=$ANDROID_HOME"
@@ -61,9 +61,9 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEY_ALIAS" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/crustaia.keystore"
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/crustacia.keystore"
             # as senhas são lidas da variável de ambiente (env:), nunca aparecem no log
-            echo "args=-p:AndroidKeyStore=true -p:AndroidSigningKeyStore=$RUNNER_TEMP/crustaia.keystore -p:AndroidSigningKeyAlias=$KEY_ALIAS -p:AndroidSigningKeyPass=env:ANDROID_KEY_PASSWORD -p:AndroidSigningStorePass=env:ANDROID_KEY_PASSWORD" >> "$GITHUB_OUTPUT"
+            echo "args=-p:AndroidKeyStore=true -p:AndroidSigningKeyStore=$RUNNER_TEMP/crustacia.keystore -p:AndroidSigningKeyAlias=$KEY_ALIAS -p:AndroidSigningKeyPass=env:ANDROID_KEY_PASSWORD -p:AndroidSigningStorePass=env:ANDROID_KEY_PASSWORD" >> "$GITHUB_OUTPUT"
             echo "assinatura=fixa" >> "$GITHUB_OUTPUT"
             echo "APK será assinado com a chave fixa do projeto."
           else
@@ -77,7 +77,7 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           VERSAO=$((100 + GITHUB_RUN_NUMBER))
-          dotnet publish src/CrustaIA.App/CrustaIA.App.csproj \
+          dotnet publish src/CrustacIA.App/CrustacIA.App.csproj \
             -f net10.0-android \
             -c Release \
             -p:ApplicationVersion=$VERSAO \
@@ -86,14 +86,14 @@ jobs:
 
       - name: Localizar o APK
         run: |
-          APK=$(find src/CrustaIA.App/bin/Release/net10.0-android/publish -name '*-Signed.apk' | head -n 1)
+          APK=$(find src/CrustacIA.App/bin/Release/net10.0-android/publish -name '*-Signed.apk' | head -n 1)
           if [ -z "$APK" ]; then
             echo "::error::APK não encontrado"
-            find src/CrustaIA.App/bin/Release -name '*.apk'
+            find src/CrustacIA.App/bin/Release -name '*.apk'
             exit 1
           fi
-          cp "$APK" CrustaIA.apk
-          ls -lh CrustaIA.apk
+          cp "$APK" CrustacIA.apk
+          ls -lh CrustacIA.apk
           if [ -f modelo/classificador.json ]; then
             echo "MODELO=incluído (modelo/classificador.json do repositório)" >> "$GITHUB_ENV"
           else
@@ -103,19 +103,19 @@ jobs:
       - name: Guardar o APK nesta execução
         uses: actions/upload-artifact@v4
         with:
-          name: CrustaIA-apk
-          path: CrustaIA.apk
+          name: CrustacIA-apk
+          path: CrustacIA.apk
           retention-days: 30
 
       - name: Publicar a Release com o APK
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-${{ github.run_number }}
-          name: CrustaIA 3.${{ github.run_number }}
+          name: CrustacIA 3.${{ github.run_number }}
           make_latest: true
-          files: CrustaIA.apk
+          files: CrustacIA.apk
           body: |
-            **Baixar:** CrustaIA.apk (logo abaixo, em "Assets").
+            **Baixar:** CrustacIA.apk (logo abaixo, em "Assets").
 
             Como instalar no Android: abra o arquivo no celular e permita "instalar apps desconhecidos" quando o Android pedir. Depois de instalado, o app funciona sem internet.
 
