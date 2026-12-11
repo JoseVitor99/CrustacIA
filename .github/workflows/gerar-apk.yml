@@ -1,0 +1,124 @@
+# Gera o APK do CrustaIA na nuvem do GitHub a cada push na branch main
+# (ou manualmente na aba Actions → "Gerar APK" → "Run workflow").
+#
+# O APK fica disponível em um link fixo para compartilhar:
+#   https://github.com/<seu-usuario>/CrustaIA/releases/latest/download/CrustaIA.apk
+#
+# Assinatura: se os segredos ANDROID_KEYSTORE_BASE64, ANDROID_KEY_ALIAS e
+# ANDROID_KEY_PASSWORD existirem (veja o README), o APK é assinado sempre com
+# a mesma chave e quem já instalou consegue ATUALIZAR sem perder os dados.
+# Sem eles, cada versão sai com uma chave temporária diferente e, para trocar
+# de versão, é preciso desinstalar a anterior.
+
+name: Gerar APK
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: write # necessário para publicar a Release com o APK
+
+jobs:
+  apk:
+    name: Compilar APK Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Instalar .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Instalar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: "17"
+
+      - name: Instalar o .NET MAUI para Android
+        run: dotnet workload install maui-android
+
+      - name: Instalar as dependências do Android SDK
+        run: >
+          dotnet build src/CrustaIA.App/CrustaIA.App.csproj
+          -t:InstallAndroidDependencies
+          -f net10.0-android
+          "-p:AndroidSdkDirectory=$ANDROID_HOME"
+          "-p:JavaSdkDirectory=$JAVA_HOME"
+          -p:AcceptAndroidSDKLicenses=True
+
+      - name: Preparar a chave de assinatura (se configurada)
+        id: chave
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEY_ALIAS" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/crustaia.keystore"
+            # as senhas são lidas da variável de ambiente (env:), nunca aparecem no log
+            echo "args=-p:AndroidKeyStore=true -p:AndroidSigningKeyStore=$RUNNER_TEMP/crustaia.keystore -p:AndroidSigningKeyAlias=$KEY_ALIAS -p:AndroidSigningKeyPass=env:ANDROID_KEY_PASSWORD -p:AndroidSigningStorePass=env:ANDROID_KEY_PASSWORD" >> "$GITHUB_OUTPUT"
+            echo "assinatura=fixa" >> "$GITHUB_OUTPUT"
+            echo "APK será assinado com a chave fixa do projeto."
+          else
+            echo "args=" >> "$GITHUB_OUTPUT"
+            echo "assinatura=temporaria" >> "$GITHUB_OUTPUT"
+            echo "::warning::Sem chave de assinatura configurada: para atualizar o app será preciso desinstalar a versão anterior. Veja o README."
+          fi
+
+      - name: Gerar o APK
+        env:
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          VERSAO=$((100 + GITHUB_RUN_NUMBER))
+          dotnet publish src/CrustaIA.App/CrustaIA.App.csproj \
+            -f net10.0-android \
+            -c Release \
+            -p:ApplicationVersion=$VERSAO \
+            -p:ApplicationDisplayVersion=3.$GITHUB_RUN_NUMBER \
+            ${{ steps.chave.outputs.args }}
+
+      - name: Localizar o APK
+        run: |
+          APK=$(find src/CrustaIA.App/bin/Release/net10.0-android/publish -name '*-Signed.apk' | head -n 1)
+          if [ -z "$APK" ]; then
+            echo "::error::APK não encontrado"
+            find src/CrustaIA.App/bin/Release -name '*.apk'
+            exit 1
+          fi
+          cp "$APK" CrustaIA.apk
+          ls -lh CrustaIA.apk
+          if [ -f modelo/classificador.json ]; then
+            echo "MODELO=incluído (modelo/classificador.json do repositório)" >> "$GITHUB_ENV"
+          else
+            echo "MODELO=não incluído: treine pelo próprio app ou importe um classificador.json" >> "$GITHUB_ENV"
+          fi
+
+      - name: Guardar o APK nesta execução
+        uses: actions/upload-artifact@v4
+        with:
+          name: CrustaIA-apk
+          path: CrustaIA.apk
+          retention-days: 30
+
+      - name: Publicar a Release com o APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: CrustaIA 3.${{ github.run_number }}
+          make_latest: true
+          files: CrustaIA.apk
+          body: |
+            **Baixar:** CrustaIA.apk (logo abaixo, em "Assets").
+
+            Como instalar no Android: abra o arquivo no celular e permita "instalar apps desconhecidos" quando o Android pedir. Depois de instalado, o app funciona sem internet.
+
+            - Modelo de espécies: ${{ env.MODELO }}
+            - Assinatura: ${{ steps.chave.outputs.assinatura == 'fixa' && 'chave fixa (atualiza por cima da versão anterior)' || 'temporária (desinstale a versão anterior antes; exporte o banco de fotos em .zip para não perder)' }}
+            - Commit: ${{ github.sha }}

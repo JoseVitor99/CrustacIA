@@ -99,7 +99,7 @@ public sealed class EspeciePage : ContentPage
     {
         if (!_camera.IsCaptureSupported)
         {
-            await DisplayAlert("Câmera", "Este aparelho não tem câmera disponível. Use a galeria.", "OK");
+            await DisplayAlertAsync("Câmera", "Este aparelho não tem câmera disponível. Use a galeria.", "OK");
             return;
         }
 
@@ -118,17 +118,17 @@ public sealed class EspeciePage : ContentPage
                 Recarregar();
                 _status.Text = $"{salvas} foto(s) salva(s) agora.";
 
-                if (!await DisplayAlert("Foto salva", "Tirar outra foto desta espécie?", "Tirar outra", "Concluir"))
+                if (!await DisplayAlertAsync("Foto salva", "Tirar outra foto desta espécie?", "Tirar outra", "Concluir"))
                     break;
             }
         }
         catch (PermissionException)
         {
-            await DisplayAlert("Permissão negada", "Libere o acesso à câmera nas configurações do Android.", "OK");
+            await DisplayAlertAsync("Permissão negada", "Libere o acesso à câmera nas configurações do Android.", "OK");
         }
         catch (SixLabors.ImageSharp.ImageFormatException)
         {
-            await DisplayAlert("Erro", "Não foi possível ler a foto tirada.", "OK");
+            await DisplayAlertAsync("Erro", "Não foi possível ler a foto tirada.", "OK");
         }
     }
 
@@ -145,7 +145,7 @@ public sealed class EspeciePage : ContentPage
         }
         catch (PermissionException)
         {
-            await DisplayAlert("Permissão negada", "Libere o acesso às fotos nas configurações do Android.", "OK");
+            await DisplayAlertAsync("Permissão negada", "Libere o acesso às fotos nas configurações do Android.", "OK");
             return;
         }
         var lista = escolhidas?.OfType<FileResult>().ToList() ?? [];
@@ -179,7 +179,7 @@ public sealed class EspeciePage : ContentPage
             return;
         _grade.SelectedItem = null;
 
-        var acao = await DisplayActionSheet("Foto", "Cancelar", "Excluir foto");
+        var acao = await DisplayActionSheetAsync("Foto", "Cancelar", "Excluir foto");
         if (acao == "Excluir foto")
         {
             _banco.ExcluirFoto(foto.Caminho);
@@ -197,18 +197,18 @@ public sealed class EspeciePage : ContentPage
         {
             _especie = _banco.RenomearEspecie(_especie, novo);
             Recarregar();
-            await DisplayAlert("Renomeada", "Treine o modelo de novo para o novo nome aparecer nas identificações.", "OK");
+            await DisplayAlertAsync("Renomeada", "Treine o modelo de novo para o novo nome aparecer nas identificações.", "OK");
         }
         catch (ArgumentException ex)
         {
-            await DisplayAlert("Nome inválido", ex.Message, "OK");
+            await DisplayAlertAsync("Nome inválido", ex.Message, "OK");
         }
     }
 
     private async void AoExcluirEspecie()
     {
         int n = _banco.Fotos(_especie).Count;
-        bool confirmar = await DisplayAlert("Excluir espécie",
+        bool confirmar = await DisplayAlertAsync("Excluir espécie",
             $"Apagar \"{_especie.Replace('_', ' ')}\" e suas {n} fotos do celular? Isso não pode ser desfeito.",
             "Excluir", "Cancelar");
         if (!confirmar)

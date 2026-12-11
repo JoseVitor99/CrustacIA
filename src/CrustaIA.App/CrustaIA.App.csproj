@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net8.0-android</TargetFrameworks>
+    <TargetFrameworks>net10.0-android</TargetFrameworks>
     <OutputType>Exe</OutputType>
     <RootNamespace>CrustaIA.App</RootNamespace>
     <UseMaui>true</UseMaui>
@@ -31,16 +31,16 @@
   <!-- O modelo vai DENTRO do app: funciona sem internet -->
   <ItemGroup>
     <!-- CNN base (MobileNetV2), sempre incluída -->
-    <MauiAsset Include="..\..\modelo-base\mobilenetv2-features.onnx" LogicalName="mobilenetv2-features.onnx" />
+    <MauiAsset Include="../../modelo-base/mobilenetv2-features.onnx" LogicalName="mobilenetv2-features.onnx" />
     <!-- Camada final com as suas espécies, gerada pelo CrustaIA.Trainer (incluída se já tiver sido treinada) -->
-    <MauiAsset Include="..\..\modelo\classificador.json" LogicalName="classificador.json"
-               Condition="Exists('..\..\modelo\classificador.json')" />
+    <MauiAsset Include="../../modelo/classificador.json" LogicalName="classificador.json"
+               Condition="Exists('../../modelo/classificador.json')" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
     <!-- Referência direta para garantir as bibliotecas nativas do ONNX Runtime no APK -->
-    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.20.1" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.23.2" />
   </ItemGroup>
 
   <ItemGroup>

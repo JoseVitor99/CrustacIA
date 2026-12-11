@@ -169,7 +169,7 @@ public sealed class TreinoPage : ContentPage
 
             MostrarMetricas(resultado.Metricas, "Resultado do treino", resultado.Avisos, resultado.Duracao);
             AtualizarModelo();
-            await DisplayAlert("Treino concluído",
+            await DisplayAlertAsync("Treino concluído",
                 $"Acurácia no teste: {resultado.Metricas.Acuracia.ToString("P1", PtBr)}. " +
                 "O novo modelo já está em uso na aba Identificar.", "OK");
         }
@@ -179,11 +179,11 @@ public sealed class TreinoPage : ContentPage
         }
         catch (ErroTreino ex)
         {
-            await DisplayAlert("Não foi possível treinar", ex.Message, "OK");
+            await DisplayAlertAsync("Não foi possível treinar", ex.Message, "OK");
         }
         catch (Exception ex)
         {
-            await DisplayAlert("Erro no treino", ex.Message, "OK");
+            await DisplayAlertAsync("Erro no treino", ex.Message, "OK");
         }
         finally
         {
@@ -342,7 +342,7 @@ public sealed class TreinoPage : ContentPage
     {
         if (_modelo.Classificador is not { } c)
         {
-            await DisplayAlert("Sem modelo", "Treine um modelo primeiro.", "OK");
+            await DisplayAlertAsync("Sem modelo", "Treine um modelo primeiro.", "OK");
             return;
         }
         // grava o modelo em uso (pode ser o que veio no app) para compartilhar
@@ -356,7 +356,7 @@ public sealed class TreinoPage : ContentPage
     {
         if (!File.Exists(_treino.ArquivoRelatorio))
         {
-            await DisplayAlert("Sem relatório", "O relatório aparece depois do primeiro treino feito no celular.", "OK");
+            await DisplayAlertAsync("Sem relatório", "O relatório aparece depois do primeiro treino feito no celular.", "OK");
             return;
         }
         await _compartilhar.RequestAsync(new ShareFileRequest
@@ -377,19 +377,19 @@ public sealed class TreinoPage : ContentPage
             var problema = await _modelo.ImportarAsync(stream);
             AtualizarModelo();
             if (problema is not null)
-                await DisplayAlert("Modelo importado com problema", problema, "OK");
+                await DisplayAlertAsync("Modelo importado com problema", problema, "OK");
             else
-                await DisplayAlert("Modelo importado", $"{_modelo.Classificador!.Especies.Count} espécies. Já está em uso.", "OK");
+                await DisplayAlertAsync("Modelo importado", $"{_modelo.Classificador!.Especies.Count} espécies. Já está em uso.", "OK");
         }
         catch (FormatException ex)
         {
-            await DisplayAlert("Arquivo inválido", ex.Message, "OK");
+            await DisplayAlertAsync("Arquivo inválido", ex.Message, "OK");
         }
     }
 
     private async void AoVoltarOriginal(object? sender, EventArgs e)
     {
-        bool confirmar = await DisplayAlert("Apagar modelo do celular",
+        bool confirmar = await DisplayAlertAsync("Apagar modelo do celular",
             "O modelo treinado/importado neste celular será apagado (as fotos continuam). " +
             "O app volta a usar o modelo que veio instalado, se houver. Continuar?", "Apagar", "Cancelar");
         if (!confirmar)

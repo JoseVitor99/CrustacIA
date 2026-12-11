@@ -160,7 +160,7 @@ public sealed class BancoFotosPage : ContentPage
         }
         catch (ArgumentException ex)
         {
-            await DisplayAlert("Nome inválido", ex.Message, "OK");
+            await DisplayAlertAsync("Nome inválido", ex.Message, "OK");
         }
     }
 
@@ -168,7 +168,7 @@ public sealed class BancoFotosPage : ContentPage
     {
         if (_banco.TotalFotos() == 0)
         {
-            await DisplayAlert("Banco vazio", "Ainda não há fotos para exportar.", "OK");
+            await DisplayAlertAsync("Banco vazio", "Ainda não há fotos para exportar.", "OK");
             return;
         }
         Ocupado(true);
@@ -199,12 +199,12 @@ public sealed class BancoFotosPage : ContentPage
             await using var stream = await arquivo.OpenReadAsync();
             var (fotos, ignoradas) = await Task.Run(() => _banco.ImportarZipAsync(stream));
             Recarregar();
-            await DisplayAlert("Importação concluída",
+            await DisplayAlertAsync("Importação concluída",
                 $"{fotos} fotos importadas." + (ignoradas > 0 ? $" {ignoradas} arquivos ignorados." : string.Empty), "OK");
         }
         catch (InvalidDataException)
         {
-            await DisplayAlert("Arquivo inválido", "Escolha um arquivo .zip com uma pasta por espécie.", "OK");
+            await DisplayAlertAsync("Arquivo inválido", "Escolha um arquivo .zip com uma pasta por espécie.", "OK");
         }
         finally
         {

@@ -2,5 +2,8 @@ bin/
 obj/
 .vs/
 *.user
-modelo/
+# relatórios de treino ficam fora; o classificador.json pode ser versionado
+# (se estiver no repositório, o APK gerado no GitHub já vem com o modelo)
+modelo/*
+!modelo/classificador.json
 dados/

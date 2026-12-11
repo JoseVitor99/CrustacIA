@@ -39,7 +39,7 @@ public partial class MainPage : ContentPage
     {
         if (!_camera.IsCaptureSupported)
         {
-            await DisplayAlert("Câmera", "Este aparelho não tem câmera disponível. Use a galeria.", "OK");
+            await DisplayAlertAsync("Câmera", "Este aparelho não tem câmera disponível. Use a galeria.", "OK");
             return;
         }
         await ObterFotoAsync(() => _camera.CapturePhotoAsync());
@@ -71,12 +71,12 @@ public partial class MainPage : ContentPage
         }
         catch (PermissionException)
         {
-            await DisplayAlert("Permissão negada",
+            await DisplayAlertAsync("Permissão negada",
                 "Libere o acesso à câmera/fotos nas configurações do Android para usar o CrustaIA.", "OK");
         }
         catch (FeatureNotSupportedException)
         {
-            await DisplayAlert("Indisponível", "Este recurso não é suportado neste aparelho.", "OK");
+            await DisplayAlertAsync("Indisponível", "Este recurso não é suportado neste aparelho.", "OK");
         }
     }
 
@@ -166,7 +166,7 @@ public partial class MainPage : ContentPage
             especies.Insert(0, _especiePrevista);
 
         var opcoes = especies.Select(NomeCientifico).Append(NovaEspecie).ToArray();
-        var escolha = await DisplayActionSheet("Salvar a foto em qual espécie?", "Cancelar", null, opcoes);
+        var escolha = await DisplayActionSheetAsync("Salvar a foto em qual espécie?", "Cancelar", null, opcoes);
         if (escolha is null || escolha == "Cancelar")
             return;
 
@@ -187,16 +187,16 @@ public partial class MainPage : ContentPage
             }
 
             await _banco.AdicionarFotoAsync(especie, new MemoryStream(_foto));
-            await DisplayAlert("Foto salva",
+            await DisplayAlertAsync("Foto salva",
                 $"Salva em {NomeCientifico(especie)}. Treine de novo (aba Treinar) para o modelo aprender com ela.", "OK");
         }
         catch (ArgumentException ex)
         {
-            await DisplayAlert("Nome inválido", ex.Message, "OK");
+            await DisplayAlertAsync("Nome inválido", ex.Message, "OK");
         }
         catch (SixLabors.ImageSharp.ImageFormatException)
         {
-            await DisplayAlert("Erro", "Não foi possível ler essa imagem.", "OK");
+            await DisplayAlertAsync("Erro", "Não foi possível ler essa imagem.", "OK");
         }
     }
 
