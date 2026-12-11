@@ -14,7 +14,7 @@
     <ApplicationDisplayVersion>3.0</ApplicationDisplayVersion>
     <ApplicationVersion>3</ApplicationVersion>
 
-    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">23.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
   </PropertyGroup>
 
   <!-- Gera um APK instalável direto no celular (em vez de .aab da Play Store) -->

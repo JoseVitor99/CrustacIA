@@ -32,7 +32,7 @@ O modelo final da sua pesquisa são dois arquivos: `mobilenetv2-features.onnx` (
 ## Requisitos
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (versão LTS, com suporte até novembro de 2028). Windows, Linux ou macOS (inclusive Mac com chip Apple).
-- Para compilar o app no seu PC: **Visual Studio 2026** (ou 2022 atualizado) com a carga de trabalho **".NET Multi-platform App UI development"** (ou `dotnet workload install maui-android`) e um celular Android 6.0+.
+- Para compilar o app no seu PC: **Visual Studio 2026** (ou 2022 atualizado) com a carga de trabalho **".NET Multi-platform App UI development"** (ou `dotnet workload install maui-android`) e um celular Android 7.0 ou mais novo.
 - Não precisa de GPU. O treino roda em CPU em poucos minutos.
 
 ## Uso direto no celular (sem PC)
